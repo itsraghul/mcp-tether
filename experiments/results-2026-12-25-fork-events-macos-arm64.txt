@@ -1,0 +1,30 @@
+== Part 1: events for processes that are not the watcher's children ==
+PASS  direct child: parent is the watcher; register Ok(()), fork events 3, exec 2, exit 1, fork data {0}
+PASS  grandchild: parent is 58653 (another process); register Ok(()), fork events 3, exec 2, exit 1, fork data {0}
+PASS  re-parented to launchd: parent is 1 (launchd); register Ok(()), fork events 3, exec 2, exit 1, fork data {0}
+
+== Part 2: does the kernel remember the original parent? ==
+PASS  daemon: ppid is Some(1), original parent's unique id Some(3935278), daemon reports Some(3935278)
+NOTE  an exited but unreaped process: unique id readable false, with arg 1 true, listed as a child true
+PASS  daemon that exec'd /bin/sleep: ppid is Some(1), original parent's unique id Some(3935280), daemon reports Some(3935280)
+NOTE  an exited but unreaped process: unique id readable false, with arg 1 true, listed as a child true
+NOTE  exec while the parent is alive: own id kept, original parent's id kept (now 3935259)
+NOTE  exec after re-parenting: own id kept, original parent's id CHANGED (now 1)
+NOTE  readable for 674 of 675 processes, including pid 1: true; one scan of all of them takes 0.12 ms
+
+== Part 3: detached processes caught, normal load ==
+                                      double fork        triple fork        burst of 20        via /bin/sh
+poll every 2 s                          0/20 0.0%          0/20 0.0%         0/400 0.0%          0/20 0.0%
+poll every 100 ms                     11/117 9.4%         6/119 5.0%      149/1520 9.8%          3/84 3.6%
+poll every 10 ms                       6/179 3.4%         8/176 4.5%     715/1820 39.3%       13/112 11.6%
+fork events, current parent        539/539 100.0%      484/492 98.4%     925/1580 58.5%     185/185 100.0%
+fork events, original parent       473/473 100.0%      407/429 94.9%    1579/1700 92.9%     186/186 100.0%
+  + forker's children first        521/521 100.0%      427/479 89.1%    1649/1880 87.7%     175/175 100.0%
+  + real-time scheduling           489/489 100.0%     403/403 100.0%   1100/1100 100.0%       85/85 100.0%
+
+== Part 3: detached processes caught, 20 busy loops on 10 cores ==
+                                      double fork        triple fork        burst of 20        via /bin/sh
+fork events, current parent         220/282 78.0%      293/384 76.3%      166/940 17.7%        47/62 75.8%
+fork events, original parent        101/152 66.4%       77/160 48.1%      151/700 21.6%        49/99 49.5%
+  + forker's children first         145/218 66.5%      105/216 48.6%       70/320 21.9%        53/96 55.2%
+  + real-time scheduling           414/414 100.0%     296/296 100.0%     760/760 100.0%     139/139 100.0%

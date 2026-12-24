@@ -1,0 +1,21 @@
+NOTE  pipe, plain filter: 100 wake-ups for 100 messages
+PASS  pipe, plain filter: hang-up reported with 65536 bytes still unread
+NOTE  pipe, plain filter: 1 wake-up(s) when the client fills the buffer
+NOTE  pipe, NOTE_LOWAT: 0 wake-ups for 100 messages
+PASS  pipe, NOTE_LOWAT: hang-up reported with 65536 bytes still unread
+NOTE  pipe, NOTE_LOWAT: 1 wake-up(s) when the client fills the buffer
+NOTE  socket, closed, plain filter: 100 wake-ups for 100 messages
+PASS  socket, closed, plain filter: hang-up reported with 8192 bytes still unread
+NOTE  socket, closed, plain filter: 1 wake-up(s) when the client fills the buffer
+NOTE  socket, closed, NOTE_LOWAT: 0 wake-ups for 100 messages
+PASS  socket, closed, NOTE_LOWAT: hang-up reported with 8192 bytes still unread
+NOTE  socket, closed, NOTE_LOWAT: 1 wake-up(s) when the client fills the buffer
+NOTE  socket, half-closed, plain filter: 100 wake-ups for 100 messages
+PASS  socket, half-closed, plain filter: hang-up reported with 8192 bytes still unread
+NOTE  socket, half-closed, plain filter: 1 wake-up(s) when the client fills the buffer
+NOTE  socket, half-closed, NOTE_LOWAT: 0 wake-ups for 100 messages
+PASS  socket, half-closed, NOTE_LOWAT: hang-up reported with 8192 bytes still unread
+NOTE  socket, half-closed, NOTE_LOWAT: 1 wake-up(s) when the client fills the buffer
+PASS  client gone before the watch starts: still reported
+NOTE  stdin is null: cannot be watched (Invalid argument)
+NOTE  stdin is hangup.py: registers, hang-up reported: False

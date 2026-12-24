@@ -1,0 +1,5 @@
+start to first reply, median of 150: 4.23 ms without, 8.27 ms with: +4.05 ms
+request and reply: 8.8 us without, 8.9 us with
+a server that starts 1500 commands in 4.5 s: 400 ms of CPU in the wrapper, 0.27 ms each, 9% of one core
+idle: 200 ms of CPU for 20 wrappers in 35 s, 0.0286% of one core each
+memory: 1.2 MB resident

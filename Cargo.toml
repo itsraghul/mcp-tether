@@ -1,0 +1,30 @@
+[package]
+name = "mcp-tether"
+description = "Wraps an MCP stdio server and leaves no processes behind when the client goes away"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.89"
+license = "MIT OR Apache-2.0"
+# Nothing is published until the name is settled.
+publish = false
+
+# The library has a neutral name so that renaming the tool touches this file and src/brand.rs.
+[lib]
+name = "tether"
+
+[[bin]]
+name = "mcp-tether"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2.192"
+
+[[example]]
+name = "fork-events"
+path = "experiments/fork-events.rs"
+
+# The programs the tests run: a server, a client and a leaker. An example, because `cargo test`
+# builds those and `cargo install` does not install them.
+[[example]]
+name = "fixture"
+path = "tests/common/fixture.rs"
