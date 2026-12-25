@@ -5,6 +5,9 @@ pub const NAME: &str = "mcp-tether";
 
 pub const VERSION: &str = concat!("mcp-tether ", env!("CARGO_PKG_VERSION"));
 
+/// Set for the server, and inherited by what it starts.
+pub const MARK_VAR: &str = "MCP_TETHER_SERVER";
+
 pub const USAGE: &str = "\
 mcp-tether: runs an MCP stdio server and leaves no processes behind
 

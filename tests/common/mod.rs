@@ -15,8 +15,10 @@ use tether::signal;
 /// The one place in the tests that knows the tool's name.
 pub const TOOL: &str = env!("CARGO_BIN_EXE_mcp-tether");
 
-/// Longer than anything should take, even on a busy machine.
-const PATIENCE: Duration = Duration::from_secs(15);
+/// Longer than anything should take, even on a busy machine. macOS checks a program that was just
+/// built when it first runs, and has held one up for more than 15 seconds. Less than the minute
+/// after which the helpers end by themselves, or that would pass for being stopped.
+const PATIENCE: Duration = Duration::from_secs(40);
 
 static NEXT: AtomicU32 = AtomicU32::new(0);
 

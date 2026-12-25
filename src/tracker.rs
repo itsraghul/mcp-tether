@@ -114,6 +114,23 @@ impl Tracker {
         }
     }
 
+    /// Adds processes that were started with `mark` in their environment. The backstop for a
+    /// process whose way back to the server is lost: only what descends from it can have the
+    /// mark. It takes a few milliseconds, and Apple's own programs hide their environment.
+    pub fn find_marked(&mut self, mark: &str, events: &Events) {
+        for pid in platform::all_pids() {
+            let Some(l) = platform::lineage(pid) else {
+                continue;
+            };
+            if !self.known.contains_key(&l.id)
+                && pid != platform::own_pid()
+                && platform::has_variable(pid, mark)
+            {
+                self.add(pid, l.id, events);
+            }
+        }
+    }
+
     /// Notes which processes have exited, and what the others are called now: many start as a
     /// copy of their parent and exec something else.
     pub fn refresh(&mut self) {

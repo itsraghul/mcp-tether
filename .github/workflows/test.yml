@@ -1,0 +1,38 @@
+# Runs the tests on macOS, the only system this works on, for every push and pull request.
+# Only GitHub's standard machines are used: they are free for public repositories.
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+# The tests need to read the code and nothing else.
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces a run that is still going.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: macos-26-intel
+    # An Intel Mac, because GitHub's Apple Silicon ones were too scarce to get (2026-12-24).
+    runs-on: macos-26-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component rustfmt,clippy
+          rustup default stable
+          cargo --version
+      - name: Formatting
+        run: cargo fmt --all --check
+      - name: Lint
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Tests
+        run: cargo test --locked --no-fail-fast

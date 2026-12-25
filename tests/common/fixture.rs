@@ -47,12 +47,19 @@ fn main() {
             "ignore-term" => ignore_term(),
             // On SIGTERM, note it in a file and carry on.
             "note-term" => on_term(arg()),
-            // On SIGTERM, start a new detached process that writes its pid there, and exit.
+            // On SIGTERM, start a new detached process that writes its pid there, and exit. If
+            // there is a file with the same name and `.hold`, only once that is gone.
             "respawn-on-term" => {
                 RESPAWN.store(true, Ordering::SeqCst);
                 on_term(arg());
             }
             "sleep" => std::thread::sleep(Duration::from_millis(arg().parse().unwrap())),
+            "wait-for" => {
+                let file = arg();
+                while !fs::exists(&file).unwrap() {
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+            }
             "linger" => linger(),
             "wait-eof" => {
                 std::io::copy(&mut std::io::stdin(), &mut std::io::sink()).unwrap();
@@ -178,6 +185,10 @@ extern "C" fn term(_: i32) {
     let file = ON_TERM.get().unwrap();
     if RESPAWN.load(Ordering::SeqCst) {
         unsafe { libc::signal(libc::SIGTERM, libc::SIG_DFL) };
+        write_pid(&format!("{file}.asked"));
+        while fs::exists(format!("{file}.hold")).unwrap() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
         detach(file, linger);
         unsafe { libc::_exit(0) };
     }

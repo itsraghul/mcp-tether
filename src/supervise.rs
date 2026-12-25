@@ -1,5 +1,6 @@
 //! Runs the server, notices when it is time to stop, and stops everything it started.
 
+use crate::brand;
 use crate::log::say;
 use crate::platform::{self, Event, Events, Pid, Process, Server};
 use crate::signal::{self, Outcome};
@@ -66,6 +67,12 @@ pub fn run(command: &[OsString], grace: Duration) -> Result<u8, String> {
         say("stdin is not a pipe or socket, so its closing cannot be noticed");
     }
 
+    let own = platform::process(platform::own_pid()).ok_or("cannot find this process")?;
+    // No two processes have both the same pid and the same start time.
+    let id = format!("{}-{}", own.pid, own.started);
+    // Nothing else runs in this process yet, so nobody can be reading the environment.
+    unsafe { std::env::set_var(brand::MARK_VAR, &id) };
+
     let server = match Server::spawn_suspended(command) {
         Ok(server) => server,
         Err(e) => {
@@ -95,6 +102,8 @@ pub fn run(command: &[OsString], grace: Duration) -> Result<u8, String> {
         server_exiting: false,
         exit_code: None,
         asked: HashSet::new(),
+        mark: format!("{}={id}", brand::MARK_VAR),
+        last: None,
     };
     // Last, with nothing left to do but wait for events: the server may detach something as its
     // first act, and anything we did in between would make us late for it.
@@ -147,6 +156,10 @@ struct Supervisor {
     exit_code: Option<u8>,
     /// Processes that got SIGTERM, by pid and start time. Once is enough.
     asked: HashSet<(Pid, u64)>,
+    /// What the environment of everything the server started has in it.
+    mark: String,
+    /// What was running at the last pass of the shutdown. `None` before the first one.
+    last: Option<Vec<Process>>,
 }
 
 impl Supervisor {
@@ -247,8 +260,21 @@ impl Supervisor {
     }
 
     /// One pass of the shutdown, right after a full scan. True when there is nothing left to do.
+    ///
+    /// Processes that nothing but the mark connects to the server are looked for at the start,
+    /// and again whenever one has gone: it may have started another before it went, and on a
+    /// busy machine we can be too late to see how.
     fn step(&mut self) -> bool {
-        let running = self.tracker.running();
+        let mut running = self.tracker.running();
+        let gone = |p: &Process| {
+            let same = |now: &Process| (now.pid, now.started) == (p.pid, p.started);
+            !running.iter().any(same)
+        };
+        if self.last.as_ref().is_none_or(|last| last.iter().any(gone)) {
+            self.tracker.find_marked(&self.mark, &self.events);
+            running = self.tracker.running();
+        }
+        self.last = Some(running.clone());
         if running.is_empty() && self.exit_code.is_some() {
             return true;
         }

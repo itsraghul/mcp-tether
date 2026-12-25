@@ -351,3 +351,61 @@ pub fn write_stderr_if_ready(bytes: &[u8]) {
         }
     }
 }
+
+// ---------------------------------------------------------------- environments
+
+/// Whether the process was started with exactly `variable` (`NAME=value`) in its environment.
+/// The kernel hides the environment of Apple's own programs and of other users' processes.
+pub fn has_variable(pid: Pid, variable: &str) -> bool {
+    let mut name = [libc::CTL_KERN, libc::KERN_PROCARGS2, pid];
+    // The kernel's limit for arguments and environment together (`ARG_MAX`).
+    let mut buf = vec![0u8; 1024 * 1024];
+    let mut size = buf.len();
+    let got = unsafe {
+        libc::sysctl(
+            name.as_mut_ptr(),
+            name.len() as libc::c_uint,
+            buf.as_mut_ptr().cast(),
+            &mut size,
+            ptr::null_mut(),
+            0,
+        )
+    };
+    got == 0 && environment(&buf[..size]).any(|v| v == variable.as_bytes())
+}
+
+/// The variables in what `KERN_PROCARGS2` returns: the number of arguments, the program's path,
+/// some NULs, the arguments and then the environment, each ended by a NUL.
+fn environment(raw: &[u8]) -> impl Iterator<Item = &[u8]> {
+    let (count, rest) = raw.split_first_chunk::<4>().unwrap_or((&[0; 4], &[]));
+    let count = i32::from_ne_bytes(*count).max(0) as usize;
+    let path = rest.iter().position(|b| *b == 0).unwrap_or(rest.len());
+    let rest = &rest[path..];
+    let start = rest.iter().position(|b| *b != 0).unwrap_or(rest.len());
+    rest[start..].split(|b| *b == 0).skip(count)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_argument_is_not_a_variable() {
+        let raw = |count: i32, rest: &[u8]| [&count.to_ne_bytes()[..], rest].concat();
+        let all = raw(2, b"/bin/x\0\0\0\0x\0A=1\0B=2\0C=3\0\0");
+        let found: Vec<&[u8]> = environment(&all).filter(|v| !v.is_empty()).collect();
+        assert_eq!(found, [b"B=2", b"C=3"]);
+        for broken in [&b""[..], b"\x01", &raw(9, b"/x\0\0a\0"), &raw(-1, b"")] {
+            assert!(!environment(broken).any(|v| v == b"a"));
+        }
+    }
+
+    #[test]
+    fn a_variable_is_found_in_a_running_process() {
+        // This test program: started by cargo, which sets this for it.
+        let cargo = std::env::var("CARGO_PKG_NAME").unwrap();
+        assert!(has_variable(own_pid(), &format!("CARGO_PKG_NAME={cargo}")));
+        assert!(!has_variable(own_pid(), "CARGO_PKG_NAME=other"));
+        assert!(!has_variable(own_pid(), "CARGO_PKG_NAME="));
+    }
+}

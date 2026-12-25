@@ -12,11 +12,15 @@ Works on macOS, tested on one Mac (Apple M4, macOS 26.6). Not released. Linux is
 
 ## Use
 
+You need a Mac and Rust 1.89 or newer:
+
 ```bash
-cargo build --release --offline
+cargo install --locked --git https://github.com/itsraghul/mcp-tether mcp-tether
 ```
 
-The binary is `target/release/mcp-tether`. In an MCP config, make it the `command` and move the server command behind `--`:
+`command -v mcp-tether` prints the path to use below. To build it in a clone instead, run `cargo build --release`; the binary is `target/release/mcp-tether`.
+
+In an MCP config, make it the `command` and move the server command behind `--`:
 
 ```json
 {
@@ -39,7 +43,7 @@ claude --mcp-config ./my-test.json --strict-mcp-config
 
 ## What it does
 
-The server gets the client's stdin and stdout directly. The wrapper never reads or writes either of them, so it cannot delay or damage a message. Its own messages go to stderr.
+The server gets the client's stdin and stdout directly. The wrapper never reads or writes either of them, so it cannot delay or damage a message. Its own messages go to stderr. The one thing the server can notice is the environment variable `MCP_TETHER_SERVER`, which everything it starts inherits.
 
 It starts to shut down when any of these happens:
 
@@ -56,12 +60,12 @@ The signals go to every recorded process, and the passes repeat until none is le
 
 ### What it will never signal
 
-A signal is only sent to a process that the kernel's records trace back to the server, and only after its pid and start time have been checked again. Names and command lines are never used to choose a process. Process groups are never signalled. The wrapper itself, its parent, and pids 0, 1 and below are refused in any case.
+A signal is only sent to a process that the kernel's records trace back to the server, or that has this wrapper's mark in its environment, and only after its pid and start time have been checked again. Names and command lines are never used to choose a process. Process groups are never signalled. The wrapper itself, its parent, and pids 0, 1 and below are refused in any case.
 
 ## What it cannot catch
 
 - **The wrapper itself being killed with SIGKILL.** Nobody is left to clean up. The server still sees stdin close, as it would without the wrapper.
-- **A detach that is too fast on an overloaded machine.** A process that starts another and vanishes within a fraction of a millisecond has to be seen in that time. In the experiments 3,686 of 3,686 were caught, also with all processors busy. With about a hundred tests running at once next to ten busy loops, around 0.2% got away. A process that got away cannot be found again, and nothing reports it.
+- **A detach that is too fast on an overloaded machine, if it then becomes one of Apple's own programs.** A process that starts another and vanishes within a fraction of a millisecond has to be seen in that time. In the experiments 3,686 of 3,686 were caught, also with all processors busy. With about a hundred tests running at once next to ten busy loops, around 0.2% got away. The wrapper finds those at the end by a variable in their environment, but macOS hides the environment of its own programs, such as `sleep`, and a program can also be started without it. Nothing reports the ones that are left.
 - **Processes the server did not start itself.** A browser opened through `open`, a container started through Docker, a job handed to launchd, or a window in a `tmux` or editor that was already running belongs to that program and not to the server.
 - **Processes of another user**, such as anything started through `sudo` or a setuid program. The wrapper has no permission to check them. It names them on stderr and leaves them.
 - **A parent that was gone before the wrapper started**, if something else also holds stdin open. macOS keeps no record of it. The wrapper says on stderr that only stdin is being watched.
@@ -92,7 +96,7 @@ Measured with `experiments/cost.py`, a release build, on a machine with its usua
 cargo test --offline
 ```
 
-About 10 seconds. The tests start real processes: a client, the wrapper, a shell, a server and helpers that detach. They signal only what they started, and every helper ends by itself within a minute. On an overloaded machine a test can fail because a detach was missed, as described above.
+About 10 seconds. The tests start real processes: a client, the wrapper, a shell, a server and helpers that detach. They signal only what they started, and every helper ends by itself within a minute. Right after a build they can take longer, because macOS checks new programs when they first run.
 
 ```bash
 cargo fmt --check && cargo clippy --offline --all-targets
@@ -100,7 +104,7 @@ cargo fmt --check && cargo clippy --offline --all-targets
 
 ### What the tests guard
 
-Each of 37 safeguards was removed in a copy of the project to see whether a test fails. For 30 of them one does, also when that test runs alone. No test guards these:
+Each of 40 safeguards was removed in a copy of the project to see whether a test fails. For 33 of them one does, also when that test runs alone. No test guards these:
 
 | Safeguard | Why not |
 |---|---|
@@ -129,3 +133,7 @@ That shows the wrapper gets along with them. It does not show a benefit there, b
 | `src/cli.rs`, `src/log.rs`, `src/brand.rs` | Arguments, messages, and every string with the tool's name |
 
 [experiments/README.md](experiments/README.md) has the measurements behind the design. The only dependency is `libc`.
+
+## Licence
+
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT](LICENSE-MIT), at your option.

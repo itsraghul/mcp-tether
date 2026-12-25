@@ -220,6 +220,50 @@ fn processes_started_during_the_shutdown_are_stopped_too() {
     );
 }
 
+/// On a busy machine the wrapper can be too late to see who started a process. Here it is
+/// paused at that moment, so that it always is.
+#[test]
+fn a_detach_that_was_missed_is_found_at_the_end() {
+    // With the server still running at the end, and with nothing left but what was missed.
+    for then in ["linger", "exit 0"] {
+        let sb = Sandbox::new();
+        let actions = format!("pid @server wait-for @go detach @daemon pid @done {then}");
+        let mut tool = sb.start(sb.wrapped("0s", &actions));
+        let server = sb.process("server");
+        tool.kill(libc::SIGSTOP);
+        std::fs::write(sb.file("go"), "").unwrap();
+        let daemon = sb.process("daemon");
+        // By now the process in between has been reaped.
+        wait_for("the server to get there", || {
+            sb.exists("done").then_some(())
+        });
+        if then == "exit 0" {
+            wait_gone(&server);
+        }
+        tool.kill(libc::SIGCONT);
+        tool.close_stdin();
+        tool.wait();
+        assert_gone(&[&server, &daemon]);
+    }
+}
+
+#[test]
+fn a_detach_that_was_missed_during_the_shutdown_is_found() {
+    let sb = Sandbox::new();
+    std::fs::write(sb.file("late.hold"), "").unwrap();
+    let mut tool = sb.start(sb.wrapped("0s", "respawn-on-term @late pid @server linger"));
+    let server = sb.process("server");
+    tool.close_stdin();
+    sb.process("late.asked");
+    tool.kill(libc::SIGSTOP);
+    std::fs::remove_file(sb.file("late.hold")).unwrap();
+    let late = sb.process("late");
+    wait_gone(&server);
+    tool.kill(libc::SIGCONT);
+    tool.wait();
+    assert_gone(&[&late]);
+}
+
 /// The server is held until it is being watched, so even a double fork as its first act is seen.
 #[test]
 fn a_server_that_detaches_at_once() {
