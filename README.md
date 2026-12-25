@@ -60,21 +60,22 @@ The signals go to every recorded process, and the passes repeat until none is le
 
 ### What it will never signal
 
-A signal is only sent to a process that the kernel's records trace back to the server, or that has this wrapper's mark in its environment, and only after its pid and start time have been checked again. Names and command lines are never used to choose a process. Process groups are never signalled. The wrapper itself, its parent, and pids 0, 1 and below are refused in any case.
+A signal is only sent to a process that the kernel's records trace back to the server, or to an orphan that has this wrapper's mark in its environment, and only after its pid and start time have been checked again. An orphan is a process whose own parent has exited. The mark alone is not enough, because it can reach programs that are not the server's: `open` hands it to the app it opens, such as a browser for a login. Those are left alone. Names and command lines are never used to choose a process. Process groups are never signalled. The wrapper itself, its parent, and pids 0, 1 and below are refused in any case.
 
 ## What it cannot catch
 
 - **The wrapper itself being killed with SIGKILL.** Nobody is left to clean up. The server still sees stdin close, as it would without the wrapper.
-- **A detach that is too fast on an overloaded machine, if it then becomes one of Apple's own programs.** A process that starts another and vanishes within a fraction of a millisecond has to be seen in that time. In the experiments 3,686 of 3,686 were caught, also with all processors busy. With about a hundred tests running at once next to ten busy loops, around 0.2% got away. The wrapper finds those at the end by a variable in their environment, but macOS hides the environment of its own programs, such as `sleep`, and a program can also be started without it. Nothing reports the ones that are left.
+- **A detach that is too fast on an overloaded machine, if it then becomes one of Apple's own programs.** A process that starts another and vanishes within a fraction of a millisecond has to be seen in that time. In the experiments 3,686 of 3,686 were caught, also with all processors busy. With about a hundred tests running at once next to ten busy loops, around 0.2% got away. The wrapper finds those at the end by a variable in their environment, but macOS hides the environment of its own programs, such as `sleep`, and a program can also be started without it. What such a hidden program starts is not found either while that program is running. Nothing reports the ones that are left.
 - **Processes the server did not start itself.** A browser opened through `open`, a container started through Docker, a job handed to launchd, or a window in a `tmux` or editor that was already running belongs to that program and not to the server.
 - **Processes of another user**, such as anything started through `sudo` or a setuid program. The wrapper has no permission to check them. It names them on stderr and leaves them.
 - **A parent that was gone before the wrapper started**, if something else also holds stdin open. macOS keeps no record of it. The wrapper says on stderr that only stdin is being watched.
 - **A client that is alive but has forgotten the server.** Stdin is open and the parent exists, so nothing looks wrong.
 
-Two things that may surprise you:
+Three things that may surprise you:
 
 - The grace period starts when the client hangs up, not when the server has read everything that was still waiting. A server that needs longer than that for its backlog is stopped. Raise `--grace` for it.
 - A server that deliberately leaves a daemon running, such as a build daemon meant to be reused, loses it.
+- If the server asks a running editor for a new window and the editor hands its environment on, a background job left behind by a closed terminal in that window looks like the server's orphan, and is stopped.
 
 It depends on one interface that is in Apple's published kernel source but not in the public headers: `proc_pidinfo` flavor 17, which reports who started a process. If a macOS update changes it, the wrapper refuses to start the server and says why.
 
@@ -104,7 +105,7 @@ cargo fmt --check && cargo clippy --offline --all-targets
 
 ### What the tests guard
 
-Each of 40 safeguards was removed in a copy of the project to see whether a test fails. For 33 of them one does, also when that test runs alone. No test guards these:
+Each of 42 safeguards was removed in a copy of the project to see whether a test fails. For 35 of them one does, also when that test runs alone. No test guards these:
 
 | Safeguard | Why not |
 |---|---|

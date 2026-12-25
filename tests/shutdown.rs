@@ -5,7 +5,8 @@ mod common;
 use common::*;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
-use tether::{platform, signal};
+use tether::platform::Process;
+use tether::{brand, platform, signal};
 
 /// What `npx` and wrapper scripts do: a shell that starts the server, which starts a helper that
 /// detaches. The `; exit` keeps the shell from replacing itself with the server.
@@ -225,9 +226,13 @@ fn processes_started_during_the_shutdown_are_stopped_too() {
 #[test]
 fn a_detach_that_was_missed_is_found_at_the_end() {
     // With the server still running at the end, and with nothing left but what was missed.
-    for then in ["linger", "exit 0"] {
+    for (detach, then) in [
+        ("detach", "linger"),
+        ("detach", "exit 0"),
+        ("detach-exec", "linger"),
+    ] {
         let sb = Sandbox::new();
-        let actions = format!("pid @server wait-for @go detach @daemon pid @done {then}");
+        let actions = format!("pid @server wait-for @go {detach} @daemon pid @done {then}");
         let mut tool = sb.start(sb.wrapped("0s", &actions));
         let server = sb.process("server");
         tool.kill(libc::SIGSTOP);
@@ -245,6 +250,66 @@ fn a_detach_that_was_missed_is_found_at_the_end() {
         tool.wait();
         assert_gone(&[&server, &daemon]);
     }
+}
+
+/// What the tool puts in the server's environment.
+fn mark(tool: &Process) -> (&'static str, String) {
+    (brand::MARK_VAR, format!("{}-{}", tool.pid, tool.started))
+}
+
+/// An editor that was already running can pass on the environment of the command that asked it
+/// for a new window. That window is not the server's.
+#[test]
+fn a_marked_process_of_a_running_program_is_left_alone() {
+    let sb = Sandbox::new();
+    let mut tool = sb.start(sb.wrapped("0s", "pid @server linger"));
+    let server = sb.process("server");
+    let (name, value) = mark(&sb.adopt(tool.pid()));
+    let mut cmd = Command::new(fixture()); // we are the running program
+    cmd.args(sb.expand("pid @window linger")).env(name, &value);
+    let _window = sb.start(cmd);
+    let window = sb.process("window");
+    assert!(platform::has_variable(
+        window.pid,
+        &format!("{name}={value}")
+    ));
+
+    tool.close_stdin();
+    tool.wait();
+
+    assert_gone(&[&server]);
+    assert!(alive(&window), "another program's process was killed");
+}
+
+/// `open` hands its environment to the app, as when a server opens the browser for a login. The
+/// app belongs to the person, not to the server.
+#[test]
+fn an_app_the_server_opened_is_left_alone() {
+    let sb = Sandbox::new();
+    let contents = sb.file("Opened.app/Contents");
+    std::fs::create_dir_all(format!("{contents}/MacOS")).unwrap();
+    std::fs::copy(fixture(), format!("{contents}/MacOS/opened")).unwrap();
+    let plist = r#"<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>
+        <key>CFBundleExecutable</key><string>opened</string>
+        <key>CFBundleIdentifier</key><string>invalid.tether.opened</string>
+        <key>CFBundlePackageType</key><string>APPL</string>
+        <key>LSUIElement</key><true/></dict></plist>"#;
+    std::fs::write(format!("{contents}/Info.plist"), plist).unwrap();
+    let script = "/usr/bin/open -g -n \"$0\" --args pid \"$1\" linger; exec /bin/sleep 60";
+    let mut cmd = Command::new(TOOL);
+    cmd.args(["--grace", "0s", "--", "/bin/sh", "-c", script]);
+    cmd.args(sb.expand("@Opened.app @app"));
+    cmd.stdin(Stdio::piped());
+    let mut tool = sb.start(cmd);
+    let app = sb.process("app");
+    let (name, value) = mark(&sb.adopt(tool.pid()));
+    assert_eq!(app.parent, 1);
+    assert!(platform::has_variable(app.pid, &format!("{name}={value}")));
+
+    tool.close_stdin();
+    tool.wait();
+
+    assert!(alive(&app), "the app was killed");
 }
 
 #[test]

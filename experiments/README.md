@@ -25,11 +25,13 @@ The recorded output is in the `results-*` files.
 
 **The kernel remembers the original parent, with one exception.** `proc_pidinfo` flavor 17 gives each process a unique id that is never reused, and the unique id of the process that forked it.
 
-| | Own id | Original parent's id |
-|---|---|---|
-| Re-parented to launchd | kept | kept |
-| Exec while the parent is alive | kept | kept |
-| Exec after re-parenting | kept | **overwritten with launchd's** |
+| | Own id | Original parent's id | Original parent's version |
+|---|---|---|---|
+| Re-parented to launchd | kept | kept | not checked |
+| Exec while the parent is alive | kept | kept | not checked |
+| Exec after re-parenting | kept | **overwritten with launchd's** | kept |
+
+The version is a number that changes with every fork and exec. An app started through `open` has launchd's id and launchd's version, although it inherits the caller's environment. That is how the tool tells an orphan it missed from an app the server opened. This was checked by hand on 25 December 2026 and is guarded by tests, not by `fork-events.rs`.
 
 So a process that has been recorded once stays known, but one that has detached and then exec'd can no longer be connected to the server afterwards. The flavor is in Apple's published kernel source but not in the public headers.
 

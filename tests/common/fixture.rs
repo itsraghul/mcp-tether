@@ -4,6 +4,7 @@
 use std::ffi::CString;
 use std::fs;
 use std::io::{Read, Write};
+use std::os::unix::process::CommandExt;
 use std::process::{Command, Stdio};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -23,6 +24,17 @@ fn main() {
             "pid" => write_pid(&arg()),
             // Double fork and setsid: the grandchild ends up as a child of launchd.
             "detach" => detach(&arg(), linger),
+            // The same, then exec a program that is not Apple's, once launchd is the parent.
+            "detach-exec" => {
+                let file = arg();
+                detach(&format!("{file}.first"), || {
+                    while unsafe { libc::getppid() } != 1 {
+                        std::thread::sleep(Duration::from_millis(1));
+                    }
+                    let own = std::env::current_exe().unwrap();
+                    let _ = Command::new(own).args(["pid", &file, "linger"]).exec();
+                });
+            }
             // The same, but never collect the exit status of the middle process.
             "detach-unreaped" => {
                 double_fork(&arg(), linger);
