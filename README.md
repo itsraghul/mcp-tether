@@ -4,7 +4,9 @@ Runs an MCP stdio server and leaves no processes behind when the client goes awa
 
 When an MCP client crashes or is force-killed, the servers it started can keep running, along with the browsers and helpers those servers started. Killing the server alone does not help, because what it started survives, and killing its process group does not either, because servers often put a browser in a group of its own. This tool records every process the server starts, however it detaches, and stops exactly those.
 
-It was called `mcp-tether` until 26 December 2026. Its sibling [sweepup](https://github.com/itsraghul/agent-guard#using-sweepup-today) does the same for everything a coding agent starts, not only MCP servers.
+The [guide](https://itsraghul.github.io/agent-guard/site/sweepup-mcp.html) covers setup step by step.
+
+It was called `mcp-tether` until 26 December 2026. Its sibling [sweepup](https://itsraghul.github.io/agent-guard/site/sweepup.html) does the same for everything a coding agent starts, not only MCP servers.
 
 ## Status
 
