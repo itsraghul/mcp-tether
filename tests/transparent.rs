@@ -5,7 +5,7 @@ mod common;
 use common::*;
 use std::io::{Read, Write};
 use std::process::Command;
-use tether::platform::Pid;
+use sweepup_mcp::platform::Pid;
 
 /// 8 MB both ways at once, far more than any pipe holds, then an immediate hang-up. Every byte
 /// must arrive, including those still in the pipe when the client closes its end.
@@ -117,7 +117,7 @@ fn the_server_keeps_the_process_group() {
     let sb = Sandbox::new();
     let mut tool = sb.start(sb.wrapped("0s", "pid @server linger"));
     let server = sb.process("server");
-    let own = tether::platform::process(std::process::id() as Pid).unwrap();
+    let own = sweepup_mcp::platform::process(std::process::id() as Pid).unwrap();
     assert_eq!(server.group, own.group);
     assert_eq!(server.session, own.session);
     assert_eq!(server.parent, tool.pid());

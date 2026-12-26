@@ -1,21 +1,20 @@
-//! Every string that contains the tool's name. It is a working name; to change it, edit this
-//! file and `Cargo.toml`.
+//! Every string that contains the tool's name.
 
-pub const NAME: &str = "mcp-tether";
+pub const NAME: &str = "sweepup-mcp";
 
-pub const VERSION: &str = concat!("mcp-tether ", env!("CARGO_PKG_VERSION"));
+pub const VERSION: &str = concat!("sweepup-mcp ", env!("CARGO_PKG_VERSION"));
 
 /// Set for the server, and inherited by what it starts.
-pub const MARK_VAR: &str = "MCP_TETHER_SERVER";
+pub const MARK_VAR: &str = "SWEEPUP_MCP_SERVER";
 
 pub const USAGE: &str = "\
-mcp-tether: runs an MCP stdio server and leaves no processes behind
+sweepup-mcp: runs an MCP stdio server and leaves no processes behind
 
 usage:
-  mcp-tether [--grace TIME] -- SERVER [ARGS...]
+  sweepup-mcp [--grace TIME] -- SERVER [ARGS...]
       Run SERVER with this process's stdin and stdout. When the client goes away, or the
       server exits, stop everything the server started.
-  mcp-tether --version | --help
+  sweepup-mcp --version | --help
 
 options:
   --grace TIME   How long the server may take to exit by itself after the client has gone,

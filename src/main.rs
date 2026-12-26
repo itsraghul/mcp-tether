@@ -1,6 +1,6 @@
 use std::process::ExitCode;
-use tether::cli::{self, Command};
-use tether::{brand, log, supervise};
+use sweepup_mcp::cli::{self, Command};
+use sweepup_mcp::{brand, log, supervise};
 
 fn main() -> ExitCode {
     match cli::parse(std::env::args_os().skip(1)) {

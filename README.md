@@ -1,10 +1,10 @@
-# mcp-tether
+# sweepup-mcp
 
 Runs an MCP stdio server and leaves no processes behind when the client goes away. You put it in front of the server command in your MCP client's config.
 
 When an MCP client crashes or is force-killed, the servers it started can keep running, along with the browsers and helpers those servers started. Killing the server alone does not help, because what it started survives, and killing its process group does not either, because servers often put a browser in a group of its own. This tool records every process the server starts, however it detaches, and stops exactly those.
 
-`mcp-tether` is a working name.
+It was called `mcp-tether` until 26 December 2026. Its sibling [sweepup](https://github.com/itsraghul/agent-guard#using-sweepup-today) does the same for everything a coding agent starts, not only MCP servers.
 
 ## Status
 
@@ -15,10 +15,10 @@ Works on macOS, tested on one Mac (Apple M4, macOS 26.6). Not released. Linux is
 You need a Mac and Rust 1.89 or newer:
 
 ```bash
-cargo install --locked --git https://github.com/itsraghul/mcp-tether mcp-tether
+cargo install --locked --git https://github.com/itsraghul/sweepup-mcp sweepup-mcp
 ```
 
-`command -v mcp-tether` prints the path to use below. To build it in a clone instead, run `cargo build --release`; the binary is `target/release/mcp-tether`.
+`command -v sweepup-mcp` prints the path to use below. To build it in a clone instead, run `cargo build --release`; the binary is `target/release/sweepup-mcp`.
 
 In an MCP config, make it the `command` and move the server command behind `--`:
 
@@ -26,7 +26,7 @@ In an MCP config, make it the `command` and move the server command behind `--`:
 {
   "mcpServers": {
     "playwright": {
-      "command": "/path/to/mcp-tether",
+      "command": "/path/to/sweepup-mcp",
       "args": ["--", "npx", "@playwright/mcp@latest"]
     }
   }
@@ -43,7 +43,7 @@ claude --mcp-config ./my-test.json --strict-mcp-config
 
 ## What it does
 
-The server gets the client's stdin and stdout directly. The wrapper never reads or writes either of them, so it cannot delay or damage a message. Its own messages go to stderr. The one thing the server can notice is the environment variable `MCP_TETHER_SERVER`, which everything it starts inherits.
+The server gets the client's stdin and stdout directly. The wrapper never reads or writes either of them, so it cannot delay or damage a message. Its own messages go to stderr. The one thing the server can notice is the environment variable `SWEEPUP_MCP_SERVER`, which everything it starts inherits.
 
 It starts to shut down when any of these happens:
 

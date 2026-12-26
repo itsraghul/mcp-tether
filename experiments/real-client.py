@@ -21,16 +21,16 @@ import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TOOL = os.path.join(HERE, "..", "target", "release", "mcp-tether")
+TOOL = os.path.join(HERE, "..", "target", "release", "sweepup-mcp")
 SERVERS = {
     "playwright": (
         ["@playwright/mcp@latest", "--headless", "--isolated"],
-        "Call browser_navigate with url 'data:text/html,<h1>tether</h1>'. Then call "
+        "Call browser_navigate with url 'data:text/html,<h1>sweepup</h1>'. Then call "
         "browser_wait_for with time {wait}. Then reply with the word done.",
         ["browser_navigate", "browser_wait_for"]),
     "devtools": (
         ["chrome-devtools-mcp@latest", "--headless", "--isolated", "--no-usage-statistics"],
-        "Call new_page with url 'data:text/html,<h1>tether</h1>'. Then call wait_for with text "
+        "Call new_page with url 'data:text/html,<h1>sweepup</h1>'. Then call wait_for with text "
         "['absent'] and timeout {wait}000. Then reply with the word done, whatever it returned.",
         ["new_page", "wait_for"]),
 }

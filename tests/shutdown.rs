@@ -5,8 +5,8 @@ mod common;
 use common::*;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
-use tether::platform::Process;
-use tether::{brand, platform, signal};
+use sweepup_mcp::platform::Process;
+use sweepup_mcp::{brand, platform, signal};
 
 /// What `npx` and wrapper scripts do: a shell that starts the server, which starts a helper that
 /// detaches. The `; exit` keeps the shell from replacing itself with the server.
@@ -291,7 +291,7 @@ fn an_app_the_server_opened_is_left_alone() {
     std::fs::copy(fixture(), format!("{contents}/MacOS/opened")).unwrap();
     let plist = r#"<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>
         <key>CFBundleExecutable</key><string>opened</string>
-        <key>CFBundleIdentifier</key><string>invalid.tether.opened</string>
+        <key>CFBundleIdentifier</key><string>invalid.sweepup-mcp.opened</string>
         <key>CFBundlePackageType</key><string>APPL</string>
         <key>LSUIElement</key><true/></dict></plist>"#;
     std::fs::write(format!("{contents}/Info.plist"), plist).unwrap();

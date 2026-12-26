@@ -4,8 +4,8 @@ mod common;
 
 use common::*;
 use std::process::Command;
-use tether::platform::{self, Pid, Process};
-use tether::signal::{Outcome, deliver};
+use sweepup_mcp::platform::{self, Pid, Process};
+use sweepup_mcp::signal::{Outcome, deliver};
 
 fn sleeper(sb: &Sandbox) -> (Running, Process) {
     let mut cmd = Command::new("/bin/sleep");

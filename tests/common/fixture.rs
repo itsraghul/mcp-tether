@@ -89,7 +89,7 @@ fn main() {
             "start-suspended" => {
                 let file = arg();
                 let command: Vec<_> = args.map(Into::into).collect();
-                let started = tether::platform::Server::spawn_suspended(&command).unwrap();
+                let started = sweepup_mcp::platform::Server::spawn_suspended(&command).unwrap();
                 write(&file, started.pid as u32);
                 return;
             }

@@ -1,19 +1,15 @@
 [package]
-name = "mcp-tether"
+name = "sweepup-mcp"
 description = "Wraps an MCP stdio server and leaves no processes behind when the client goes away"
 version = "0.0.0"
 edition = "2024"
 rust-version = "1.89"
 license = "MIT OR Apache-2.0"
-# Nothing is published until the name is settled.
+# Not on crates.io yet.
 publish = false
 
-# The library has a neutral name so that renaming the tool touches this file and src/brand.rs.
-[lib]
-name = "tether"
-
 [[bin]]
-name = "mcp-tether"
+name = "sweepup-mcp"
 path = "src/main.rs"
 
 [dependencies]

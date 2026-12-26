@@ -5,8 +5,8 @@ mod common;
 use common::*;
 use std::process::Command;
 use std::time::Duration;
-use tether::platform::{self, Events, Pid, Server};
-use tether::tracker::Tracker;
+use sweepup_mcp::platform::{self, Events, Pid, Server};
+use sweepup_mcp::tracker::Tracker;
 
 /// The middle process of a double fork has exited and is waiting to be reaped, and the daemon
 /// already belongs to launchd. The link between the two is still there to be read.

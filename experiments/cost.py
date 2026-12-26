@@ -10,7 +10,7 @@ import subprocess
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TOOL = os.path.realpath(os.path.join(HERE, "..", "target", "release", "mcp-tether"))
+TOOL = os.path.realpath(os.path.join(HERE, "..", "target", "release", "sweepup-mcp"))
 ROUNDS = 150
 
 

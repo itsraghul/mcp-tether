@@ -9,11 +9,11 @@ use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
-use tether::platform::{self, Pid, Process};
-use tether::signal;
+use sweepup_mcp::platform::{self, Pid, Process};
+use sweepup_mcp::signal;
 
 /// The one place in the tests that knows the tool's name.
-pub const TOOL: &str = env!("CARGO_BIN_EXE_mcp-tether");
+pub const TOOL: &str = env!("CARGO_BIN_EXE_sweepup-mcp");
 
 /// Longer than anything should take, even on a busy machine. macOS checks a program that was just
 /// built when it first runs, and has held one up for more than 15 seconds. Less than the minute
@@ -37,7 +37,7 @@ pub struct Sandbox {
 impl Sandbox {
     pub fn new() -> Sandbox {
         let n = NEXT.fetch_add(1, Ordering::SeqCst);
-        let dir = std::env::temp_dir().join(format!("tether-test-{}-{n}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("sweepup-mcp-test-{}-{n}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         Sandbox {
             dir,
